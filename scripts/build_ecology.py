@@ -8,7 +8,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 from fetch_ecology import cache, read, years, zones, to_geo, Transformer, Path, json
 
-root = Path(__file__).parent
+root = Path(__file__).resolve().parents[1]
 project = Transformer.from_crs(4326,32643,always_xy=True)
 lon,lat = to_geo.transform(*np.meshgrid(305100+200*np.arange(500),2087900-200*np.arange(400)))
 land = json.loads((root/'data.js').read_text().split('=',1)[1])

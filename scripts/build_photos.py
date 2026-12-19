@@ -8,7 +8,7 @@ from PIL import Image
 from scipy.ndimage import map_coordinates
 from pyproj import Transformer
 
-root=Path(__file__).parent
+root=Path(__file__).resolve().parents[1]
 cache=root/'.observations'
 cache.mkdir(exist_ok=True)
 scenes={

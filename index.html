@@ -33,6 +33,10 @@ footer{border-top:1px solid #bccac2;padding:16px 0;margin-top:18px}a{color:inher
 #series td{background:linear-gradient(to right,var(--tone) var(--share),transparent var(--share));padding:5px 3px}
 #series tr.selected{font-weight:750}
 #series td+td{border-left:4px solid white}
+#coverage,#qualityInfo{font-size:14px;line-height:1.45;margin:10px 0}
+#coverage{padding:10px;background:#edf3ea;border-radius:8px}
+#coverage.warn{background:#fff0d4;color:#643900}
+#quality{max-width:100%}
 #series{font-size:13px}
 #study{margin:18px 0;padding:20px;background:#e6ede2;border-radius:12px}
 #study p{margin:8px 0}
@@ -68,15 +72,32 @@ body.exploring nav,body.exploring aside>:not(#local),body.exploring #wildlife,bo
 body:not(.exploring) .exploreOnly{display:none!important}
 #lookupError{color:#9c3924}
 @media(max-width:560px){header{gap:6px}header button,header select{font-size:13px;padding:8px}#stories{font-size:13px}#tools{margin-top:8px}}
+#projectTools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+#projectTools select{max-width:100%;min-width:0}
+#projectList{flex:1 1 260px}
+#projectsPanel h2{font-size:27px;overflow-wrap:anywhere}
+#projectsPanel p{font-size:14px;margin:10px 0}
+#projectsPanel table{font-size:13px}
+#projectsPanel td{padding:6px 0}
+#projectNote{background:#edf2e6;padding:12px;border-radius:8px}
+#projectsPanel .download{display:inline-block;font-size:13px;margin:6px 0}
+#nearList button{display:block;width:100%;text-align:left;margin:5px 0;font-size:13px}
+#nearList button:hover{background:#e5f0e6}
+#projectKey{display:flex;gap:6px 13px;flex-wrap:wrap;font-size:13px;margin:8px 0}
+#projectKey i{border-radius:50%}
+#projectToggle{white-space:nowrap}
+body.exploring aside>#projectsPanel:not([hidden]){display:block}
+@media(max-width:600px){#start .pair{gap:5px}#start .pair button{font-size:13px;padding:8px}}
 </style></head><body class="exploring">
 <header>◉ EARTH DETECTIVE <div class="pair"><button id="simple" aria-pressed="true">Explore</button><button id="advanced" aria-pressed="false">Research</button><select id="language" aria-label="Explore language" class="exploreOnly"><option value="0">English</option><option value="1">मराठी</option><option value="2">हिन्दी</option></select></div></header>
 <h1>Pune & the Western Ghats</h1>
 <p id="intro">Choose a place and drag the white line to see what changed between two years.</p>
-<div id="start" class="exploreOnly"><form id="searchForm"><input id="place" list="options" autocomplete="off" required><datalist id="options"></datalist><button id="find">Find</button></form><div class="pair"><button id="photoMode">Satellite photos</button><button id="coverMode">Land cover</button></div></div>
+<div id="start" class="exploreOnly"><form id="searchForm"><input id="place" list="options" autocomplete="off" required><datalist id="options"></datalist><button id="find">Find</button></form><div class="pair"><button id="photoMode">Satellite photos</button><button id="coverMode">Land cover</button><button id="projectToggle" aria-pressed="false">Projects</button></div></div>
+<div id="projectTools" class="exploreOnly" hidden><select id="projectType" aria-label="Project category"></select><select id="projectList" aria-label="Choose project"></select><select id="radius" aria-label="Distance around project"><option value="500">500 m</option><option value="1000" selected>1 km</option><option value="2000">2 km</option></select><button id="allProjects">Show all</button></div>
 <p id="lookupError" role="alert" class="exploreOnly" hidden></p>
 <div id="stories" class="exploreOnly"></div>
 <nav><select id="area" aria-label="Study area"></select>
-<select id="layer" aria-label="Map layer"><option value="-5">Habitat connectivity</option><option value="-6">Night lights</option><option value="-2">Elevation & growth</option><option value="-3">Slope & growth</option><option value="-4">Drainage & growth</option><option value="-1">Land cover</option><option value="0">Surface temperature</option><option value="1">Greenness · NDVI</option><option value="2">Rainfall</option></select>
+<select id="layer" aria-label="Map layer"><option value="-5">Habitat connectivity</option><option value="-6">Night lights</option><option value="-2">Elevation & growth</option><option value="-3">Slope & growth</option><option value="-4">Drainage & growth</option><option value="-1">Land cover</option><option value="0">Surface temperature</option><option value="1">Greenness · NDVI</option><option value="2">Rainfall</option><option value="3">Data coverage</option></select>
 <div class="pair"><select id="period" aria-label="Comparison years"><option>2017 → 2025</option><option>2017 → 2021</option><option>2021 → 2025</option></select>
 <button id="compare" aria-pressed="true">Compare</button><button id="growth" aria-pressed="false">New built-up</button></div></nav>
 <main><section>
@@ -85,8 +106,9 @@ body:not(.exploring) .exploreOnly{display:none!important}
 <input type="range" id="slider" aria-label="Before and after divider" value="50">
 <small id="detailStatus" role="status" hidden></small>
 <small id="zoomNote" hidden></small>
-<div id="legend"></div><small id="hint">Loading satellite classifications…</small>
+<div id="projectKey" class="exploreOnly" hidden></div><div id="legend"></div><small id="hint">Loading satellite classifications…</small>
 </section><aside><section id="local" class="exploreOnly"><small id="localScope"></small><h2 id="localTitle"></h2><p id="takeaway" aria-live="polite"></p><p id="story"></p><table id="localTable"></table><button id="saveCard"></button> <button id="share" hidden></button><p><small id="limits"></small></p></section>
+<section id="projectsPanel" class="exploreOnly" hidden><div id="projectInfo" aria-live="polite"></div><div id="nearList"></div><a id="geoLink" download="pune-projects.geojson"></a></section>
 <div id="ecoPanel" hidden>
 <small>LANDSCAPE · 200 M GRID</small><h2>What changed?</h2>
 <div id="ecoInsight"></div>
@@ -103,6 +125,13 @@ body:not(.exploring) .exploreOnly{display:none!important}
 <details><summary>How to read the map</summary>Drag across the map to compare years. Select New built-up to see pixels that switched to built-up, coloured by their earlier class. The table shows net changes across the entire selected rectangle. All views face north. Place labels are approximate. Study windows overlap and do not follow administrative boundaries.</details>
 <a class="download" download="pune.csv" id="csv">Export CSV ↓</a></div>
 <div id="weather"><small>PRE-MONSOON · REGIONAL MEANS</small><h2>Heat & greenery</h2>
+<label>Heat quality <select id="quality"><option value="strict">Strict</option><option value="relaxed">Broader · exploratory</option></select></label>
+<div id="coverage" aria-live="polite"></div>
+<button id="coverageLink">See data coverage</button>
+<details id="qualityInfo"><summary>Compare filters &amp; Landsat</summary>
+<div id="sensitivity"></div>
+<p>Broader includes lower-quality temperature readings. Both the readings and the cells included can change. All table columns use the same cells across nine years.</p>
+<div id="validation"></div></details>
 <table id="series"></table><div id="summary"></div>
 <details><summary>What do these numbers mean?</summary>Heat is daytime land surface temperature, which can be much higher than air temperature. NDVI measures greenness, including crops. Higher values generally indicate greener vegetation. Rain is the March–April total averaged across the area. Satellite composites start between early March and late April and can extend into May. Each column has its own bar scale. Bold rows mark the map years.</details>
 <a class="download" download="pune-weather.csv" id="weatherCsv">Export 9 years ↓</a></div></aside></main>
@@ -129,4 +158,4 @@ body:not(.exploring) .exploreOnly{display:none!important}
 <small>produced using <a href="https://doi.org/10.5270/ESA-c5d3d65">Copernicus WorldDEM-30</a> © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</small>
 <p><small>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors · ODbL</a> · <a href="https://www.gbif.org/">GBIF</a> · NASA <a href="https://doi.org/10.5067/MODIS/MOD14A2.061">MOD14A2</a> and <a href="https://earthdata.nasa.gov/gibs">GIBS VIIRS Black Marble</a></small></p>
 <p><small>Contains modified Copernicus Sentinel data (2017, 2025) via <a href="https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a">Microsoft Planetary Computer</a>.</small></p>
-<script src="data.js"></script><script src="climate-data.js"></script><script src="climate.js"></script><script src="terrain-data.js"></script><script src="terrain.js"></script><script src="ecology-data.js"></script><script src="ecology.js"></script><script src="photos.js"></script><script src="explore.js"></script><script src="explore-ui.js"></script><script src="detail.js"></script><script src="atlas.js"></script></body></html>
+<script src="data.js"></script><script src="climate-data.js"></script><script src="quality-data.js"></script><script src="landsat-data.js"></script><script src="climate.js"></script><script src="terrain-data.js"></script><script src="terrain.js"></script><script src="ecology-data.js"></script><script src="ecology.js"></script><script src="photos.js"></script><script src="explore.js"></script><script src="explore-ui.js"></script><script src="detail.js"></script><script src="projects-data.js"></script><script src="projects.js"></script><script src="atlas.js"></script></body></html>

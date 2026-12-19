@@ -2,7 +2,7 @@ from pathlib import Path
 import requests, json, time, gzip
 from pyproj import Transformer
 
-cache = Path(__file__).parent / '.observations'
+cache = Path(__file__).resolve().parents[1] / '.observations'
 cache.mkdir(exist_ok=True)
 years = [2017,2021,2025]
 zones = [(305,2088,100),(313,2062,35),(315,2085,35),(352,2069,30),

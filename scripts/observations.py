@@ -3,7 +3,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import requests
 
-cache = Path(__file__).with_name('.observations')
+cache = (Path(__file__).resolve().parents[1] / '.observations')
 cache.mkdir(exist_ok=True)
 years = range(2017, 2026)
 bands = ['LST_Day_1km','QC_Day','250m_16_days_NDVI','250m_16_days_pixel_reliability']

@@ -29,17 +29,30 @@ def composite(a,mask,minimum):
     count = mask.sum(axis=0)
     return np.where(count>=minimum,np.where(mask,a,0).sum(axis=0)/np.maximum(count,1),np.nan)
 
+def heat_mask(temp,qc,relaxed=False):
+    return (temp>=7500)&(qc>=0)&((qc&3)<=int(relaxed))&((qc>>6)<=1)
+
 def build(year):
     temp, qc, ndvi, reliability = [modis(year,b) for b in bands]
-    heat = composite(temp*.02-273.15,(temp>=7500)&((qc&3)==0)&((qc>>6)<=1),3)
+    heat = composite(temp*.02-273.15,heat_mask(temp,qc),3)
+    relaxed = composite(temp*.02-273.15,heat_mask(temp,qc,True),3)
     green = composite(ndvi*.0001,(ndvi>=-2000)&(ndvi<=10000)&np.isin(reliability,[0,1]),2)
     rain = sum(np.load(cache/f'{year}-{m}.npy') for m in ['03','04'])
     assert lon.min()>73 and lon.max()<75 and lat.min()>18 and lat.max()<19
     water = rain[((19-lat)*20).astype(int),((lon-73)*20).astype(int)]
     result = [reduce_grid(heat,2),reduce_grid(green,4),reduce_grid(water,2)]
     print(year,[(len(v)-v.count(None),round(np.mean([n for n in v if n!=None]),4)) for v in result])
-    return result
+    return result,reduce_grid(relaxed,2)
 
 if __name__=='__main__':
-    data = {year:build(year) for year in years}
-    Path(__file__).with_name('climate-data.js').write_text('const seasons = '+json.dumps(data,separators=(',',':')))
+    import base64, io
+    from PIL import Image
+    layers = json.loads((Path(__file__).resolve().parents[1] / 'data.js').read_text().split('=',1)[1])
+    land = np.asarray(Image.open(io.BytesIO(base64.b64decode(layers['2017']))))
+    urban = (land==7).reshape(80,25,100,25).sum((1,3))>=313
+    data, relaxed = {}, {}
+    for year in years:
+        data[year],relaxed[year] = build(year)
+    quality = dict(urban=urban.ravel().tolist(),relaxed=relaxed)
+    (Path(__file__).resolve().parents[1] / 'quality-data.js').write_text('const qualityData = '+json.dumps(quality,separators=(',',':')))
+    (Path(__file__).resolve().parents[1] / 'climate-data.js').write_text('const seasons = '+json.dumps(data,separators=(',',':')))

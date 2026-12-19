@@ -51,13 +51,14 @@ function update(){
   $('#ecoPanel').hidden=$('#wildlife').hidden=!eco
   $('#terrain').hidden=!terrain
   for(const id of ['#compare','#growth','#study']) $(id).hidden=terrain||eco
+  $('#compare').hidden=terrain||eco||layer===3
   $('#map').style.touchAction=terrain?'auto':'none'
   if(eco) return ecologyPanel(a,b,layer)
   if(terrain) return terrainPanel(a,b,layer)
   climatePanel(a,b,layer)
-  $('#left').textContent=mode?a+' → '+b+'  •  Earlier cover':a
+  $('#left').textContent=layer===3?'2017–2025':mode?a+' → '+b+'  •  Earlier cover':a
   $('#right').textContent=b
-  for(const id of ['#right','#bar','#slider']) $(id).hidden=mode
+  for(const id of ['#right','#bar','#slider']) $(id).hidden=mode||layer===3
   $('#compare').setAttribute('aria-pressed',!mode)
   $('#growth').setAttribute('aria-pressed',mode)
   $('#map').style.cursor=mode?'default':'ew-resize'
@@ -125,6 +126,7 @@ function draw(){
   $('#in').disabled=z===satelliteLimit()
   $('#guide').textContent=z>1?'Drag the map to move.'+(slider.hidden?'':' Drag the white line to compare.'):'Use +, pinch or click the map and scroll.'
   $('#intro').textContent=slider.hidden?'Choose a place and a time period to see where new built-up areas appeared.':'Choose a place and drag the white line to see what changed between two years.'
+  if($('#layer').value==='3') $('#intro').textContent='See where all nine years have data. The period selector changes the comparison below.'
   if(exploring)exploreInstructions()
   $('#zoomNote').hidden=exploring||z===1
   $('#zoomNote').textContent='Figures still cover all of '+area.value+'. Zooming enlarges the original data.'
@@ -142,7 +144,7 @@ function draw(){
   ctx.drawImage(frames[0],view.x,view.y,1000*z,800*z)
   paintDetail(ctx,2017,detailWanted,view.x,view.y,z)
   ctx.restore()
-  if(exploring)drawSquare()
+  if(exploring)projectsOn?drawProjects():drawSquare()
   const mobile=$('canvas').clientWidth<500
   ctx.font='bold '+(mobile?30:21)+'px system-ui'
   ctx.lineWidth=5
@@ -231,7 +233,7 @@ function mapControls(){
     }
   }
   map.onpointerup=e=>{
-    if(exploring&&tap&&fingers.size===1)pickPoint(point(e))
+    if(exploring&&tap&&fingers.size===1)projectsOn?pickProject(point(e)):pickPoint(point(e))
     tap=null
     fingers.delete(e.pointerId)
   }
@@ -244,9 +246,16 @@ Promise.all([...Object.keys(layers).map(load),loadTerrain(),loadPhotos()]).then(
   for(const id of ['#showGrowth','#steep','#distance','#ecoRoads','#ecoFire','#ecoLinks']) $(id).onchange=update
   $('#period').onchange=update
   slider.oninput=draw
+  $('#quality').onchange=update
+  $('#coverageLink').onclick=()=>{
+    $('#layer').value=$('#layer').value==='3'?'0':'3'
+    $('#layer').onchange()
+    $('#map').scrollIntoView({block:'nearest'})
+  }
   $('#layer').onchange=()=>{mode=false;update()}
   $('#growth').onclick=()=>{$('#layer').value=-1;mode=true;update()}
   $('#compare').onclick=()=>{mode=false;update()}
   mapControls()
+  setupProjects()
   setupExplore()
 }).catch(e=>{$('#hint').textContent='Could not load the maps. '+e})

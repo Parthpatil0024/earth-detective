@@ -10,7 +10,7 @@ from PIL import Image
 from pyproj import Transformer
 from scipy.ndimage import map_coordinates
 
-root = Path(__file__).parent
+root = Path(__file__).resolve().parents[1]
 cache = root / '.observations'
 tiles = root / 'detail'
 transform = Transformer.from_crs(32643,4326,always_xy=True)

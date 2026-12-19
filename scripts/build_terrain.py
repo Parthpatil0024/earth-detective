@@ -9,7 +9,7 @@ from scipy import ndimage as ndi
 from PIL import Image
 from pyproj import Transformer
 
-ROOT = Path(__file__).parent
+ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / '.observations'
 CACHE.mkdir(exist_ok=True)
 

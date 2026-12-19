@@ -1,4 +1,6 @@
 import fs from 'node:fs'
+const images=new URL(process.argv.includes('--update-screenshots')?'../docs/images/':'../.test-output/',import.meta.url)
+fs.mkdirSync(images,{recursive:true})
 const target=await (await fetch('http://127.0.0.1:9336/json/new?about:blank',{method:'PUT'})).json()
 const socket=new WebSocket(target.webSocketDebuggerUrl)
 await new Promise(resolve=>socket.onopen=resolve)
@@ -11,7 +13,7 @@ function send(method,params={}){
 }
 const run=async expression=>(await send('Runtime.evaluate',{expression,returnByValue:true})).result.value
 await send('Emulation.setDeviceMetricsOverride',{width:1280,height:1270,deviceScaleFactor:1,mobile:false})
-await send('Page.navigate',{url:new URL('index.html',import.meta.url).href})
+await send('Page.navigate',{url:new URL('../index.html',import.meta.url).href})
 for(let i=0;i<50;i++){
   if(await run('Boolean(document.querySelector("#localTable tr"))'))break
   await new Promise(r=>setTimeout(r,200))
@@ -25,8 +27,46 @@ async function waitDetail(state){
 }
 await waitDetail('ready')
 console.log('Visible detail tiles',await run('detailImages.size'))
-fs.writeFileSync(new URL('hinjawadi.png',import.meta.url),Buffer.from(await run('cardCanvas().toDataURL().split(",")[1]'),'base64'))
-fs.writeFileSync(new URL('explore.png',import.meta.url),Buffer.from((await send('Page.captureScreenshot')).data,'base64'))
+fs.writeFileSync(new URL('hinjawadi.png',images),Buffer.from(await run('cardCanvas().toDataURL().split(",")[1]'),'base64'))
+fs.writeFileSync(new URL('explore.png',images),Buffer.from((await send('Page.captureScreenshot')).data,'base64'))
+const projectsTest=await run(`(()=>{
+  $('#projectToggle').click()
+  if(!$('#projectsPanel').offsetHeight||$('#nearList button')===null||$('#projectList').length!==23)return false
+  for(const p of projects)for(const radius of ['500','1000','2000']){
+    $('#radius').value=radius
+    projectClick(p)
+    if(!$('#projectCSV').href.startsWith('data:text/csv')||$('#projectInfo table').rows.length!==7||
+       $('#projectInfo').innerText.includes('NaN')||$('#projectInfo a').href!==props(p).source)return false
+  }
+  $('#radius').value='1000'
+  $('#projectType').value='mixed'
+  $('#projectType').onchange()
+  if(visibleProjects().some(p=>props(p).category!=='mixed'))return false
+  $('#allProjects').click()
+  projectClick(projects[5])
+  pickProject({x:500,y:400})
+  if(ctx.getImageData(500,400,1,1).data[0]!==171)return false
+  return chosenProject===projects[5]&&$('#projectNote').textContent.includes('+0.63')
+})()`)
+if(!projectsTest)throw Error('Project comparisons failed')
+console.log('66 project / radius comparisons, filter and pin selection passed')
+await waitDetail('ready')
+fs.writeFileSync(new URL('projects.png',images),Buffer.from((await send('Page.captureScreenshot')).data,'base64'))
+if(!await run(`(()=>{
+  $('#projectType').value='metro'
+  $('#projectType').onchange()
+  if(visibleProjects().length!==3||$('#projectInfo table').rows.length!==4)return false
+  for(const p of visibleProjects()){
+    const [x,y]=p.paths[0][0]
+    pickProject({x:view.x+(x-305)*10*view.z,y:view.y+(2088-y)*10*view.z})
+    if(chosenProject!==p)return false
+  }
+  projectClick(null)
+  return $('#projectInfo').innerText.includes('88.4')
+})()`))throw Error('Metro line comparison failed')
+fs.writeFileSync(new URL('metro.png',images),Buffer.from((await send('Page.captureScreenshot')).data,'base64'))
+await run("$('#allProjects').click()")
+await run(`$('#projectToggle').click();visit(gazetteer[0])`)
 await run(`$('#in').click();$('#in').click()`)
 if(await run('view.z')!==16)throw Error('Satellite zoom cap')
 await run(`$('#reset').click();detailImages.clear();window.originalRead=readDetail;readDetail=()=>Promise.reject(Error('offline'));visit(gazetteer[0])`)
@@ -74,7 +114,7 @@ const zoomTest=await run(`(()=>{
 if(!zoomTest)throw Error('Zoom controls failed')
 const result=await run(`(()=>{
   let checked=0
-  for(const layer of [0,1,2,-1,-2,-3,-4,-5,-6])for(let region=0;region<7;region++)for(let p=0;p<3;p++){
+  for(const layer of [0,1,2,3,-1,-2,-3,-4,-5,-6])for(let region=0;region<7;region++)for(let p=0;p<3;p++){
     $('#layer').value=layer
     area.selectedIndex=region
     $('#period').selectedIndex=p
@@ -92,9 +132,32 @@ const result=await run(`(()=>{
   $('#layer').onchange()
   return checked
 })()`)
-if(result!==189)throw Error('Map combination failed')
+if(result!==210)throw Error('Map combination failed')
 console.log(result,'map combinations checked')
-fs.writeFileSync(new URL('preview.png',import.meta.url),Buffer.from((await send('Page.captureScreenshot')).data,'base64'))
+fs.writeFileSync(new URL('preview.png',images),Buffer.from((await send('Page.captureScreenshot')).data,'base64'))
+if(!await run(`(()=>{
+  area.selectedIndex=5
+  $('#layer').value=0
+  $('#layer').onchange()
+  $('#coverageLink').click()
+  return slider.hidden && $('#legend').innerText.includes('207') &&
+    $('#coverage').innerText.includes('149 of 339') && $('#validation').textContent.includes('931')
+})()`))throw Error('Strict Pune coverage failed')
+fs.writeFileSync(new URL('coverage.png',images),Buffer.from((await send('Page.captureScreenshot')).data,'base64'))
+if(!await run(`(()=>{
+  $('#quality').value='relaxed'
+  $('#quality').onchange()
+  $('#coverageLink').click()
+  const ok=!slider.hidden && $('#coverage').innerText.includes('500 of 500') &&
+    decodeURIComponent($('#weatherCsv').href).includes('relaxed,500,100.0%,339,339,293,500') &&
+    $('#series').rows[1].cells[1].textContent==='42.8'
+  $('#quality').value='strict'
+  area.selectedIndex=0
+  $('#layer').value=-5
+  $('#layer').onchange()
+  scrollTo(0,0)
+  return ok
+})()`))throw Error('Broader Pune coverage failed')
 await send('Emulation.setDeviceMetricsOverride',{width:390,height:850,deviceScaleFactor:1,mobile:true})
 await send('Emulation.setTouchEmulationEnabled',{enabled:true})
 const center=await run(`(()=>{const r=$('#map').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()`)
@@ -132,5 +195,18 @@ await touch('touchEnd',[])
 await new Promise(r=>setTimeout(r,200))
 if(!await run('selection.place===null&&selection.x>'+oldX))throw Error('Tap selection failed')
 console.log('Explore search, cards, languages and mobile tap passed')
+const mobileProjects=await run(`(()=>{
+  $('#projectToggle').click()
+  for(const l of [0,1,2]){
+    language=l
+    translate()
+    for(const p of projects){
+      projectClick(p)
+      if(document.documentElement.scrollWidth>390||!$('#projectInfo').offsetHeight)return false
+    }
+  }
+  return true
+})()`)
+if(!mobileProjects)throw Error('Mobile projects layout failed')
 socket.send(JSON.stringify({id:++id,method:'Page.close'}))
 socket.close()

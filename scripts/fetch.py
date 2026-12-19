@@ -23,4 +23,4 @@ for year in (2017, 2021, 2025):
     buf = BytesIO()
     Image.fromarray(a).save(buf,format="PNG")
     layers[year] = b64encode(buf.getvalue()).decode()
-Path(__file__).with_name("data.js").write_text("const layers = " + json.dumps(layers))
+(Path(__file__).resolve().parents[1] / "data.js").write_text("const layers = " + json.dumps(layers))

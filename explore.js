@@ -47,6 +47,8 @@ function selectSquare(e,n,place){
   $('#lookupError').hidden=true
 }
 function visit(p){
+  chosenProject=null
+  projectOrigin=null
   selectSquare(p[2],p[3],p)
   view.z=5
   view.x=500-(selection.x+62.5)*2
@@ -74,11 +76,13 @@ function exploreInstructions(){
   'ठिकाण शोधा किंवा नकाशावर स्पर्श करा. पिवळ्या चौकटीतील ५ × ५ किमी क्षेत्राचा अहवाल पाहा.',
   'जगह खोजें या नक्शे पर टैप करें। रिपोर्ट पीले चौकोर निशान के अंदर के 5 × 5 किमी क्षेत्र की है।')
   $('#zoomNote').hidden=true
+  if(projectsOn)$('#intro').textContent=words('Choose a project or tap the map to find nearby records. The shaded area shows where changes are measured.','प्रकल्प निवडा किंवा जवळच्या नोंदी पाहण्यासाठी नकाशावर स्पर्श करा. रंगीत भागात बदल मोजले आहेत.','परियोजना चुनें या पास के रिकॉर्ड देखने के लिए नक्शे पर टैप करें। रंगीन हिस्से में बदलाव मापे गए हैं।')
   $('#guide').textContent=words('Drag the white line to compare years.','वर्षांची तुलना करण्यासाठी पांढरी रेषा सरकवा.','सालों की तुलना के लिए सफ़ेद रेखा खिसकाएँ।')
 }
 function exploreView(){
   zone=zones[Object.keys(zones)[0]]
   frames=photoMode?scenes:coverFrames
+  renderProjects()
   ctx.imageSmoothingEnabled=photoMode
   for(const id of ['#slider','#bar','#right'])$(id).hidden=false
   $('#photoMode').setAttribute('aria-pressed',photoMode)
